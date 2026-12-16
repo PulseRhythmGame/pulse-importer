@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+build/
+dist/
+*.spec
+*.exe
+*.osz
+*.osu
+*.wav
+*.mp3
+*.ogg
+*.vpk
+*.vsnd_c
+pulse-import.json
+.env
