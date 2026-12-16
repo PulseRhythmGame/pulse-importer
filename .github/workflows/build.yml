@@ -1,5 +1,11 @@
 name: Build Pulse
 on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Тег для повторной сборки релиза
+        required: true
+        type: string
   pull_request:
   push:
     branches: [main]
@@ -17,6 +23,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || github.sha }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.14.6'
@@ -33,7 +40,9 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: >-
+      (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && startsWith(inputs.tag, 'v'))
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -44,9 +53,10 @@ jobs:
           name: pulse-windows
       - run: sha256sum --check SHA256SUMS.txt
       - env:
+          RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" Pulse.exe SHA256SUMS.txt \
+          gh release create "$RELEASE_TAG" Pulse.exe SHA256SUMS.txt \
             --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "Pulse Importer $GITHUB_REF_NAME" \
+            --title "Pulse Importer $RELEASE_TAG" \
             --notes "Windows x64. Скачайте Pulse.exe, перетащите в него файлы .osz и нажмите «Импортировать», затем «Записать в CS2». Закройте импортёр и откройте [Pulse в CS2](https://steamcommunity.com/sharedfiles/filedetails/?id=3856867796). [Инструкция](https://github.com/PulseRhythmGame/pulse-importer#readme)."
