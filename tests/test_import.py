@@ -63,6 +63,26 @@ class ImportTest(unittest.TestCase):
     def read(self):
         return read_song(self.archive, self.root / "music.wav", self.root / "art.png")
 
+    def test_combo_boundaries(self):
+        self.make(CHART.replace("1600,2,", "1600,22,").replace(
+            "400,100,2500", "256,192,2180,8,0,2400\n400,100,2500"
+        ))
+        self.assertEqual(self.read()["levels"][0]["combos"], [0, 1, 3])
+
+    def test_upgrade_old_combos_without_replacing_audio(self):
+        self.make()
+        tracks = library.install([self.archive], lambda msg: None)
+        folder = library.library_dir()
+        manifest = folder / library.MANIFEST
+        pack = json.loads(manifest.read_text("utf8"))
+        for level in pack["tracks"][0]["levels"]:
+            del level["combos"]
+        manifest.write_text(json.dumps(pack), "utf8")
+        stamp = (folder / "slot0.wav").stat().st_mtime_ns
+        self.assertEqual(library.install([self.archive], lambda msg: None), tracks)
+        self.assertEqual((folder / "slot0.wav").stat().st_mtime_ns, stamp)
+        self.assertEqual(library.get_library(), tracks)
+
     def test_timing_sliders_and_art(self):
         self.make()
         song = self.read()

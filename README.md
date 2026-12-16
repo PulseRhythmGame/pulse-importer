@@ -2,7 +2,7 @@
 
 [Pulse](https://steamcommunity.com/sharedfiles/filedetails/?id=3856867796) — ритм-игра для CS2. Импортёр добавляет в неё ваши карты osu!standard из файлов `.osz`.
 
-[Скачать Pulse.exe для Windows x64](https://github.com/PulseRhythmGame/pulse-importer/releases/latest/download/Pulse.exe) · [Релизы и контрольные суммы](https://github.com/PulseRhythmGame/pulse-importer/releases/latest)
+[Скачать Pulse.exe для Windows x64](https://github.com/PulseRhythmGame/pulse-importer/releases/latest/download/Pulse.exe) · [Релизы и контрольные суммы](https://github.com/PulseRhythmGame/pulse-importer/releases/latest) · [Канал Pulse в Telegram](https://t.me/PulseRhythmGame)
 
 Подпишитесь на [Pulse — Rhythm Game в Мастерской Steam](https://steamcommunity.com/sharedfiles/filedetails/?id=3856867796). Для разминки импортёр не нужен.
 
@@ -12,6 +12,8 @@
 2. Перетащите файлы `.osz` в окно и нажмите «Импортировать».
 3. Нажмите «Записать в CS2» и подтвердите запись. Чтобы записать только часть фонотеки, сначала выделите нужные песни.
 4. После записи закройте импортёр.
+
+Если карты уже были в фонотеке версии 1.0.0, импортируйте те же `.osz` ещё раз и повторите запись в CS2. Так игра получит границы серий из разметки автора. Отмечать «Заменить фонотеку» не нужно.
 
 Запустите CS2 через Steam. Откройте «Играть» → «Карты из Мастерской» → «Pulse — Rhythm Game». Выберите трек, сложность и нажмите «Играть».
 

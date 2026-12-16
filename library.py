@@ -123,7 +123,18 @@ def install(files, progress=print, *, replace=False):
                 song = read_song(path, stage / "track.wav", stage / "cover.png")
             except Exception as exc:
                 raise ValueError(f"{path.name} — {exc}") from exc
-            if any(t["audioId"] == song["audioId"] for t in tracks):
+            slot = next((i for i, t in enumerate(tracks) if t["audioId"] == song["audioId"]), None)
+            if slot is not None:
+                old = tracks[slot]
+                if old["durationMs"] == song["durationMs"] and any("combos" not in v for v in old["levels"]):
+                    updated = {v["name"]: v for v in song["levels"]}
+                    levels = []
+                    for level in old["levels"]:
+                        match = updated.get(level["name"])
+                        if match and match["notes"] == level["notes"]:
+                            level = dict(level, combos=match["combos"])
+                        levels.append(level)
+                    tracks[slot] = dict(old, levels=levels)
                 (stage / "track.wav").unlink()
                 (stage / "cover.png").unlink(missing_ok=True)
                 continue
@@ -134,7 +145,7 @@ def install(files, progress=print, *, replace=False):
             if song["cover"]:
                 (stage / "cover.png").rename(stage / f"art{slot}.png")
             tracks.append(song)
-        if not replace and len(tracks) == len(original):
+        if not replace and tracks == original:
             raise ValueError("Все выбранные песни уже есть в фонотеке.")
         pack = json.dumps(
             {"format": "pulse/1", "tracks": tracks},

@@ -79,6 +79,8 @@ def parse_chart(text):
     section = ""
     meta = {}
     objects = []
+    starts = set()
+    after_spinner = False
     budget = 0
     timing = []
     for line in text.splitlines():
@@ -100,6 +102,9 @@ def parse_chart(text):
             if len(line) > 16384:
                 raise ValueError("Слишком длинная строка карты")
             x, y, time, flags = map(int, line.split(",")[:4])
+            if flags & 8:
+                after_spinner = True
+                continue
             if not flags & 3 or time < 0:
                 continue
             while objects and len(objects[-1]) == 4 and time - objects[-1][0] < 130:
@@ -108,6 +113,9 @@ def parse_chart(text):
                 raise ValueError("Слишком много нот в карте")
             if time > 1800000:
                 raise ValueError("Карта длиннее 30 минут")
+            if after_spinner or flags & 4:
+                starts.add(time)
+            after_spinner = False
             objects.append([time, *world(x, y)])
             if flags & 2:
                 fields = line.split(",")
@@ -121,12 +129,17 @@ def parse_chart(text):
     if meta.get("Mode", "0") != "0" or not objects:
         return None
     objects.sort(key=lambda note: note[0])
+    meta["combo_starts"] = starts
     return meta, objects
 
 
 def make_level(meta, objects, text, delay, duration):
     chart = []
+    combos = []
+    new_combo = True
     for i, (stamp, x, z, *route) in enumerate(objects):
+        if not route and stamp in meta["combo_starts"]:
+            new_combo = True
         if route and (
             not chart or chart[-1][0] != objects[i - 1][0] + delay or stamp - objects[i - 1][0] > 740
         ):
@@ -134,6 +147,9 @@ def make_level(meta, objects, text, delay, duration):
         time = stamp + delay
         if chart and time <= chart[-1][0] or len(chart) >= 8 and time - chart[-8][0] <= 885:
             continue
+        if new_combo and not route:
+            combos.append(len(chart))
+            new_combo = False
         chart.append([time, x, z, *route])
     if len(chart) > 16000 or chart[-1][0] > duration + 100:
         raise ValueError("Разметка слишком длинная для этого трека")
@@ -142,5 +158,6 @@ def make_level(meta, objects, text, delay, duration):
         name=meta.get("Version", "Normal").strip()[:150] or "Normal",
         tempo=tempo_map(text, delay),
         notes=chart,
+        combos=combos,
         sounds=sounds_for(chart, hit_events(text), delay),
     )
