@@ -1,6 +1,8 @@
 import collections
 import math
 
+import rosu_pp_py
+
 from hitsounds import hit_events, sounds_for
 from sliders import slider, world
 
@@ -49,6 +51,14 @@ def describe(text):
             result[field] = n if math.isfinite(n) else 5
         except ValueError:
             result[field] = 5
+    try:
+        beatmap = rosu_pp_py.Beatmap(content=text)
+        if not beatmap.is_suspicious():
+            stars = rosu_pp_py.Difficulty().calculate(beatmap).stars
+            if math.isfinite(stars) and stars > 0:
+                result["stars"] = max(0.01, round(stars, 2))
+    except (ValueError, RuntimeError, OverflowError):
+        pass
     return result
 
 

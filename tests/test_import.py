@@ -77,6 +77,7 @@ class ImportTest(unittest.TestCase):
         pack = json.loads(manifest.read_text("utf8"))
         for level in pack["tracks"][0]["levels"]:
             del level["combos"]
+            self.assertGreater(level.pop("stars"), 0)
         manifest.write_text(json.dumps(pack), "utf8")
         stamp = (folder / "slot0.wav").stat().st_mtime_ns
         self.assertEqual(library.install([self.archive], lambda msg: None), tracks)
@@ -121,6 +122,29 @@ class ImportTest(unittest.TestCase):
         self.assertIn("Rain", library.get_library()[0]["song"])
         (backup,) = (library.library_dir().parent / "Backups").iterdir()
         self.assertEqual(library.read_manifest(backup), first)
+
+    def test_separate_library(self):
+        old = library.library_dir()
+        old.mkdir(parents=True)
+        self.make()
+        song = self.read()
+        folder = old.with_name("Library-v2")
+        folder.mkdir()
+        (folder / library.MANIFEST).write_text(json.dumps({"format": "pulse/1", "tracks": [song]}), "utf8")
+        self.assertEqual(library.get_library(), [song])
+        self.assertFalse(any(old.iterdir()))
+
+    def test_append_after_32_songs(self):
+        self.make()
+        folder = library.library_dir()
+        folder.mkdir(parents=True)
+        song = self.read()
+        tracks = [dict(song, audioId=f"{i:064x}") for i in range(32)]
+        (folder / library.MANIFEST).write_text(json.dumps({"format": "pulse/1", "tracks": tracks}), "utf8")
+        songs = library.install([self.archive], lambda msg: None)
+        self.assertEqual(len(songs), 33)
+        self.assertEqual(library.get_library(), songs)
+        self.assertTrue((folder / "slot32.wav").is_file())
 
     def test_append_and_duplicate(self):
         self.make()

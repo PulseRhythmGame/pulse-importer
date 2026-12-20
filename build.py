@@ -32,7 +32,7 @@ def main():
             "--distpath",
             str(dist.resolve()),
         ]
-        for package in ("miniaudio", "pillow", "cffi", "pycparser", "tkinterdnd2", "pyinstaller"):
+        for package in ("miniaudio", "pillow", "cffi", "pycparser", "tkinterdnd2", "pyinstaller", "rosu-pp-py"):
             for path in metadata.files(package):
                 if "licenses" in path.parts and path.locate().is_file():
                     args.extend(["--add-data", f"{path.locate()}:licenses/{package}"])

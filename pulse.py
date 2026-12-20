@@ -154,7 +154,7 @@ class Importer:
             widget.config(state="normal" if enabled and not self.busy else "disabled")
         if not self.busy and (self.files or self.library):
             self.status.config(
-                text=f"В фонотеке {len(self.library)} / 32     •     В очереди {len(self.files)}"
+                text=f"В фонотеке {len(self.library)}     •     В очереди {len(self.files)}"
             )
 
     def add(self, files):
@@ -262,7 +262,7 @@ class Importer:
             self.replace.set(False)
             self.refresh()
             self.status.config(
-                text=f"В фонотеке {len(result)} / 32   •   Нажмите «Записать в CS2» для игры без плеера"
+                text=f"В фонотеке {len(result)}   •   Нажмите «Записать в CS2» для игры без плеера"
             )
             return
         self.root.after(70, self.poll)

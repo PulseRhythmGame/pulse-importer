@@ -13,6 +13,7 @@ from music import read_song
 
 ITEM = "3856867796"
 MANIFEST = "pulse-import.json"
+MANIFEST_BYTES = 256 * 1024 * 1024
 
 
 def steam_dir():
@@ -80,13 +81,13 @@ def read_manifest(folder):
     if not folder.exists():
         return []
     manifest = folder / MANIFEST
-    if not manifest.is_file() or manifest.stat().st_size > 32 * 1024 * 1024:
+    if not manifest.is_file() or manifest.stat().st_size > MANIFEST_BYTES:
         raise ValueError("Папка фонотеки уже занята. Импорт остановлен.")
     pack = json.loads(manifest.read_text("utf8"))
     if not isinstance(pack, dict) or pack.get("format") != "pulse/1":
         raise ValueError("Неизвестный формат фонотеки")
     tracks = pack.get("tracks")
-    if not isinstance(tracks, list) or not 1 <= len(tracks) <= 32:
+    if not isinstance(tracks, list) or not tracks:
         raise ValueError("Некорректный список песен")
     for song in tracks:
         if not (
@@ -101,7 +102,10 @@ def read_manifest(folder):
 
 
 def library_dir():
-    return Path(os.environ["LOCALAPPDATA"]) / "PulseImporter" / "Library"
+    root = Path(os.environ["LOCALAPPDATA"]) / "PulseImporter"
+    if (root / "Library-v2").exists():
+        return root / "Library-v2"
+    return root / "Library"
 
 
 def get_library():
@@ -126,20 +130,20 @@ def install(files, progress=print, *, replace=False):
             slot = next((i for i, t in enumerate(tracks) if t["audioId"] == song["audioId"]), None)
             if slot is not None:
                 old = tracks[slot]
-                if old["durationMs"] == song["durationMs"] and any("combos" not in v for v in old["levels"]):
+                if old["durationMs"] == song["durationMs"]:
                     updated = {v["name"]: v for v in song["levels"]}
                     levels = []
                     for level in old["levels"]:
                         match = updated.get(level["name"])
                         if match and match["notes"] == level["notes"]:
                             level = dict(level, combos=match["combos"])
+                            if "stars" in match:
+                                level["stars"] = match["stars"]
                         levels.append(level)
                     tracks[slot] = dict(old, levels=levels)
                 (stage / "track.wav").unlink()
                 (stage / "cover.png").unlink(missing_ok=True)
                 continue
-            if len(tracks) >= 32:
-                raise ValueError("В фонотеке помещается 32 песни. Выберите замену списка.")
             slot = len(tracks)
             (stage / "track.wav").rename(stage / f"slot{slot}.wav")
             if song["cover"]:
@@ -153,8 +157,8 @@ def install(files, progress=print, *, replace=False):
             separators=(",", ":"),
             allow_nan=False,
         )
-        if len(pack.encode("utf8")) > 24 * 1024 * 1024:
-            raise ValueError("Разметка занимает больше 24 МБ. Выберите меньше карт.")
+        if len(pack.encode("utf8")) > MANIFEST_BYTES:
+            raise ValueError("Разметка занимает больше 256 МБ. Выберите меньше карт.")
         index = stage / MANIFEST
         index.write_text(pack, encoding="utf8")
         if get_library() != original:

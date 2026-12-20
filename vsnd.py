@@ -35,12 +35,14 @@ def sound_header(frames):
     )
 
 
-def write_sound(source, target):
+def write_sound(source, target, start_ms=0):
     with wave.open(str(source), "rb") as wav:
         if (wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (RATE, 2, 2):
             raise ValueError("Нужен звук 44100 Гц, стерео, 16 бит.")
-        frames = wav.getnframes()
+        start = round(start_ms * RATE / 1000)
+        frames = wav.getnframes() - start
         header = sound_header(frames)
+        wav.setpos(start)
         with target.open("xb") as output:
             output.write(header)
             while chunk := wav.readframes(65536):
